@@ -1,5 +1,11 @@
 #!/bin/bash
 
+# Schedule (cron): run every night at 02:00.
+# Add these lines with "crontab -e":
+#   DB_USER=backup
+#   DB_PASSWORD=<db-password>
+#   0 2 * * * /home/<user>/rda_task_12_backup_database/task.sh >> /home/<user>/backup.log 2>&1
+
 set -euo pipefail
 
 : "${DB_USER:?Environment variable DB_USER is not set}"
