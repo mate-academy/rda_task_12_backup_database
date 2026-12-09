@@ -57,3 +57,13 @@ export DB_PASSWORD="<db-password>"
 5. Run your script without arguments. 
 
 6. Query the data in the databases: the `Products` table should be present in both the `ShopDBReserve` and `ShopDBDevelopment` databases, and it should have the same amount of records as in the  `ShopDB` database.
+
+## Known limitations
+
+The `backup` user has only `INSERT`, `LOCK TABLES` and `ALTER` on `ShopDBDevelopment`, so it cannot delete or update rows there. `task.sh` copies data with `mysqldump --insert-ignore`:
+
+- The first run fills the empty tables of `ShopDBDevelopment`, so their records match `ShopDB`.
+- Later runs add rows that are new in `ShopDB` and skip rows that already exist.
+- Rows deleted in `ShopDB` stay in `ShopDBDevelopment`, and changed rows are not updated. Over time the two databases can diverge.
+
+Full synchronization needs `DELETE` (or `DROP`) on `ShopDBDevelopment`, or a refresh run by a more privileged user.
