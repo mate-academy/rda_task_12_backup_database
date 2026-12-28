@@ -1,11 +1,24 @@
-#! /bin/bash
-: "${DB_USER:?DB_USER must be set}"
-: "${DB_PASSWORD:?DB_PASSWORD must be set}"
 
-export MYSQL_PWD="$DB_PASSWORD"
+#!/bin/bash
 
-mysqldump --user="$DB_USER" --add-drop-table ShopDB |
-    mysql --user="$DB_USER" ShopDBReserve
+set -e
 
-mysqldump --user="$DB_USER" --no-create-info --skip-triggers --insert-ignore ShopDB |
-    mysql --user="$DB_USER" ShopDBDevelopment
+# Read database credentials from environment variables
+DB_USER="${DB_USER:?DB_USER environment variable is not set}"
+DB_PASSWORD="${DB_PASSWORD:?DB_PASSWORD environment variable is not set}"
+
+# MySQL connection options
+MYSQL_ARGS=(
+    --user="$DB_USER"
+    --password="$DB_PASSWORD"
+    --host=localhost
+)
+mysqldump "${MYSQL_ARGS[@]}" ShopDB \
+    | mysql "${MYSQL_ARGS[@]}" ShopDBReserve
+
+mysqldump "${MYSQL_ARGS[@]}" \
+    --no-create-info \
+    ShopDB \
+    | mysql "${MYSQL_ARGS[@]}" ShopDBDevelopment
+
+echo "Database backup and restoration completed successfully."
