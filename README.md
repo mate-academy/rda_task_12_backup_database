@@ -45,7 +45,7 @@ GRANT SELECT, LOCK TABLES, SHOW VIEW, PROCESS ON *.* TO 'backup'@'%';
 GRANT ALL ON ShopDBReserve.* TO 'backup'@'%';
 
 -- configure required permissions to restore only data
-GRANT INSERT, LOCK TABLES, ALTER ON ShopDBDevelopment.* TO 'backup'@'%';
+GRANT INSERT, DELETE, LOCK TABLES, ALTER ON ShopDBDevelopment.* TO 'backup'@'%';
 ```
 
 4. Connect to your database server using SSH and export environment variables with database credentials: 
