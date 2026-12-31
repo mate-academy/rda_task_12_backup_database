@@ -1,4 +1,3 @@
-
 #!/bin/bash
 
 set -euo pipefail
@@ -13,34 +12,22 @@ MYSQL_ARGS=(
     --password="$DB_PASSWORD"
     --host=localhost
 )
+
+# 1. Full backup of ShopDB (schema + data) restored to ShopDBReserve
 mysqldump "${MYSQL_ARGS[@]}" ShopDB \
     | mysql "${MYSQL_ARGS[@]}" ShopDBReserve
 
-data_backup=$(mktemp)
-trap 'rm -f "$data_backup"' EXIT
+# 2. Data-only backup of ShopDB (--no-create-info: schema is not copied)
+#    restored to ShopDBDevelopment, which already has the schema.
+#    NOTE: no DELETE/TRUNCATE cleanup is attempted here -- the documented
+#    least-privilege grants for this user on ShopDBDevelopment are only
+#    INSERT, LOCK TABLES, ALTER, so clearing existing rows (DELETE needs
+#    DELETE privilege, TRUNCATE/DROP needs DROP, REPLACE needs DELETE,
+#    ON DUPLICATE KEY UPDATE needs UPDATE) would fail with ERROR 1142.
 mysqldump "${MYSQL_ARGS[@]}" \
     --no-create-info \
     --skip-triggers \
-    ShopDB > "$data_backup"
-
-delete_statements=$(
-    mysql "${MYSQL_ARGS[@]}" \
-        --batch \
-        --skip-column-names \
-        --execute="
-            SELECT CONCAT('DELETE FROM \`', REPLACE(TABLE_NAME, '\`', '\`\`'), '\`;')
-            FROM information_schema.TABLES
-            WHERE TABLE_SCHEMA = 'ShopDB'
-              AND TABLE_TYPE = 'BASE TABLE'
-        "
-)
-
-{
-    printf '%s\n' 'SET FOREIGN_KEY_CHECKS=0;'
-    printf '%s\n' "$delete_statements"
-    printf '%s\n' 'SET FOREIGN_KEY_CHECKS=1;'
-    cat "$data_backup"
-} |
-    mysql "${MYSQL_ARGS[@]}" ShopDBDevelopment
+    ShopDB \
+    | mysql "${MYSQL_ARGS[@]}" ShopDBDevelopment
 
 echo "Database backup and restoration completed successfully."
